@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ILHAM TV — Live Streaming TV Indonesia</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.7.11/shaka-player.compiled.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -721,14 +722,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const INDO_GROUPS = new Set([
-      'Indonesia Channels',
-      'TVRI',
-      'Indonesian Entertainment & Movies',
-      'Local Channels',
-      'Moslem Channel'
-    ]);
-
     const INITIAL_REFRESH_SECONDS = 120; // 2 menit
     const EXTEND_SECONDS = 60;          // tambah 1 menit saat sisa 1 menit
 
@@ -736,6 +729,8 @@
     let selectedGroup = 'SEMUA';
     let currentChannel = null;
     let hlsInstance = null;
+    let shakaInstance = null;
+    let pendingDrmByUrl = new Map();
     let reportedUrls = new Set();
     let sessionAdminPass = '';
     let loaderHidden = false;
@@ -934,21 +929,49 @@
           const groupMatch = line.match(/group-title="([^"]*)"/);
           const logoMatch = line.match(/tvg-logo="([^"]*)"/);
           const name = line.split(',').pop().trim();
-          const group = groupMatch ? groupMatch[1] : 'Indonesia Channels';
+          const group = groupMatch ? groupMatch[1] : 'Semua Saluran';
           pending = {
             name: name || 'Saluran TV',
             group,
-            logo: logoMatch ? logoMatch[1] : ''
+            logo: logoMatch ? logoMatch[1] : '',
+            licenseType: '',
+            licenseKey: '',
+            headers: {}
           };
+        } else if (line.startsWith('#KODIPROP:') && pending) {
+          if (line.includes('license_type=')) {
+            pending.licenseType = line.split('license_type=')[1].trim();
+          }
+          if (line.includes('license_key=')) {
+            pending.licenseKey = line.split('license_key=')[1].trim();
+          }
+        } else if (line.startsWith('#EXTHTTP:') && pending) {
+          try {
+            const rawJson = line.slice('#EXTHTTP:'.length).trim();
+            const parsedHdr = JSON.parse(rawJson);
+            if (parsedHdr && typeof parsedHdr === 'object') {
+              pending.headers = parsedHdr;
+            }
+          } catch (e) {}
         } else if (!line.startsWith('#') && pending) {
-          if (INDO_GROUPS.has(pending.group)) {
-            list.push({
-              name: pending.name,
-              group: pending.group,
-              logo: pending.logo,
-              url: line
+          if (pending.licenseType || pending.licenseKey || Object.keys(pending.headers).length > 0) {
+            pendingDrmByUrl.set(line, {
+              licenseType: pending.licenseType,
+              licenseKey: pending.licenseKey,
+              headers: pending.headers
             });
           }
+          list.push({
+            name: pending.name,
+            group: pending.group || 'Semua Saluran',
+            logo: pending.logo,
+            url: line,
+            drm: {
+              licenseType: pending.licenseType,
+              licenseKey: pending.licenseKey,
+              headers: pending.headers
+            }
+          });
           pending = null;
         }
       }
@@ -980,7 +1003,7 @@
       const groups = ['SEMUA', ...new Set(allChannels.map(c => c.group))];
       pills.innerHTML = groups.map((g, idx) => `
         <button class="pill ${g === selectedGroup ? 'active' : ''}" type="button" data-group-idx="${idx}">
-          ${g === 'SEMUA' ? 'Semua TV Indo (' + allChannels.length + ')' : g}
+          ${g === 'SEMUA' ? 'Semua Saluran (' + allChannels.length + ')' : g}
         </button>
       `).join('');
 
@@ -1064,6 +1087,14 @@
         hlsInstance.destroy();
         hlsInstance = null;
       }
+      if (shakaInstance) {
+        try { shakaInstance.destroy(); } catch (e) {}
+        shakaInstance = null;
+      }
+      video.removeAttribute('src');
+      video.load();
+
+      let fallbackTried = false;
 
       const handleFail = (reason) => {
         document.getElementById('error-title').textContent = `${channel.name} Tidak Bisa Dibuka`;
@@ -1071,7 +1102,87 @@
         sendAutoErrorReport(channel, reason);
       };
 
-      if (window.Hls && Hls.isSupported() && channel.url.includes('.m3u8')) {
+      async function tryDashOrDrmPlayer(reasonPrefix) {
+        if (fallbackTried) {
+          handleFail(`${reasonPrefix} (Fallback MPD/DRM gagal)`);
+          return;
+        }
+        fallbackTried = true;
+
+        if (hlsInstance) {
+          hlsInstance.destroy();
+          hlsInstance = null;
+        }
+
+        const drmInfo = channel.drm || pendingDrmByUrl.get(channel.url) || {};
+        const hasShaka = Boolean(window.shaka && shaka.Player && shaka.Player.isBrowserSupported());
+
+        if (hasShaka) {
+          try {
+            if (!shakaInstance) {
+              shakaInstance = new shaka.Player();
+              await shakaInstance.attach(video);
+            }
+
+            const drmConfig = {};
+            const keyStr = String(drmInfo.licenseKey || '').trim();
+            const typeStr = String(drmInfo.licenseType || '').toLowerCase();
+
+            // Jika format ClearKey hex "kid:key" (32 hex chars : 32 hex chars)
+            if (keyStr.includes(':') && !keyStr.startsWith('http')) {
+              const parts = keyStr.split(':');
+              const kid = (parts[0] || '').trim().toLowerCase();
+              const key = (parts[1] || '').trim().toLowerCase();
+              if (/^[0-9a-f]{32}$/.test(kid) && /^[0-9a-f]{32}$/.test(key)) {
+                drmConfig.clearKeys = { [kid]: key };
+              }
+            } else if (keyStr.startsWith('http')) {
+              // Server lisensi eksternal (Widevine / PlayReady / custom token URL)
+              if (typeStr.includes('playready')) {
+                drmConfig.servers = { 'com.microsoft.playready': keyStr };
+              } else {
+                drmConfig.servers = { 'com.widevine.alpha': keyStr };
+              }
+            }
+
+            const playerConfig = {
+              streaming: {
+                bufferingGoal: 45,
+                rebufferingGoal: 6,
+                bufferBehind: 45
+              }
+            };
+            if (Object.keys(drmConfig).length > 0) {
+              playerConfig.drm = drmConfig;
+            }
+            shakaInstance.configure(playerConfig);
+
+            shakaInstance.addEventListener('error', (ev) => {
+              const errCode = ev && ev.detail ? ev.detail.code : 'UNKNOWN';
+              handleFail(`Shaka/MPD/DRM Error (${errCode})`);
+            });
+
+            await shakaInstance.load(channel.url);
+            video.play().catch(() => {});
+            return;
+          } catch (err) {
+            handleFail(`Fallback MPD/DRM Error: ${err && err.message ? err.message : 'Gagal memuat stream'}`);
+            return;
+          }
+        }
+
+        // Fallback native HTML5 video jika Shaka tidak tersedia di browser
+        video.src = channel.url;
+        video.onerror = () => handleFail(`${reasonPrefix} & Native Player Gagal`);
+        video.play().catch(() => {});
+      }
+
+      const isMpdOrDrm = channel.url.includes('.mpd') ||
+        Boolean(channel.drm && (channel.drm.licenseKey || channel.drm.licenseType));
+
+      if (isMpdOrDrm) {
+        tryDashOrDrmPlayer('Stream MPD/DRM');
+      } else if (window.Hls && Hls.isSupported() && channel.url.includes('.m3u8')) {
         hlsInstance = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
@@ -1098,19 +1209,19 @@
               hlsInstance.startLoad();
               setTimeout(() => {
                 if (video.readyState === 0) {
-                  handleFail(`HLS Network Error (${data.details})`);
+                  tryDashOrDrmPlayer(`HLS Network Error (${data.details})`);
                 }
-              }, 5000);
+              }, 4500);
             } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
               hlsInstance.recoverMediaError();
             } else {
-              handleFail(`HLS Fatal Error (${data.details})`);
+              tryDashOrDrmPlayer(`HLS Fatal Error (${data.details})`);
             }
           }
         });
       } else {
         video.src = channel.url;
-        video.onerror = () => handleFail('Video Stream Error');
+        video.onerror = () => tryDashOrDrmPlayer('HLS/Native tidak mendukung stream');
         video.play().catch(() => {});
       }
 
