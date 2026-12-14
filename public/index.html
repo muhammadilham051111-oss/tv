@@ -660,12 +660,12 @@
             <span id="sync-status-label" style="color:#64748b;font-weight:600;">• Refresh 2m (+1m saat sisa 1m)</span>
           </p>
           <div id="official-link-status" style="font-size:11px;color:#047857;font-weight:700;margin-top:4px;word-break:break-all;">
-            Web Resmi: Belum tersimpan (klik SV untuk simpan link resmi saluran ini)
+            Web Resmi (SV): Belum ada link tersimpan (bisa simpan sebanyak mungkin)
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button class="btn btn-green" id="open-official-web-btn" type="button" onclick="openOfficialWeb()">🌐 Buka Web Resmi</button>
-          <button class="btn btn-outline" id="save-official-web-btn" type="button" onclick="openOfficialLinkModal()">💾 SV</button>
+          <button class="btn btn-outline" id="save-official-web-btn" type="button" onclick="openOfficialLinkModal()">💾 SV (0)</button>
           <button class="btn btn-outline" type="button" onclick="openFeedbackModal(true)">Laporkan Error</button>
         </div>
       </div>
@@ -728,24 +728,32 @@
 
   <div class="modal-backdrop" id="official-link-modal">
     <div class="modal">
-      <h3>💾 Simpan Link Web Resmi Saluran (SV)</h3>
+      <h3>💾 Kelola Link Web Resmi Saluran (SV — Tanpa Batas)</h3>
       <p style="font-size:12px;color:#64748b;margin-bottom:10px;">
-        Link web resmi tersimpan otomatis di perangkat Anda (dan bisa juga diisi dari atribut <code>url-web</code> di M3U). Klik <strong>Buka Web Resmi</strong> untuk mengunjunginya kapan saja tanpa mengetik ulang.
+        Simpan sebanyak mungkin link web resmi untuk saluran ini (tidak ada batas jumlah). Anda bisa memberi label/nama link opsional, membuka link mana saja langsung dari daftar, atau mengaturnya sebagai link utama saat klik <strong>Buka Web Resmi</strong>.
       </p>
       <div class="form-group">
         <label>Saluran Aktif</label>
         <input type="text" id="official-ch-label" readonly style="background:#f4faf6;font-weight:700;" />
       </div>
       <div class="form-group">
+        <label>Label Link (Opsional)</label>
+        <input type="text" id="official-label-input" placeholder="Contoh: Web Utama, Mirror 1, Jadwal / Live" />
+      </div>
+      <div class="form-group">
         <label>URL Web Resmi (https://...)</label>
         <input type="url" id="official-web-input" placeholder="Contoh: https://www.trans7.co.id/live-streaming" onkeydown="if(event.key==='Enter') saveOfficialWebLink()" />
       </div>
-      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
-        <button class="btn btn-outline" type="button" style="color:#ef4444;border-color:#ef4444;" onclick="clearOfficialWebLink()">Hapus SV</button>
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-outline" type="button" onclick="closeModal('official-link-modal')">Batal</button>
-          <button class="btn btn-green" type="button" onclick="saveOfficialWebLink()">Simpan (SV)</button>
-        </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:14px;">
+        <button class="btn btn-green" type="button" onclick="saveOfficialWebLink()">➕ Simpan Link (SV)</button>
+      </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label id="official-saved-list-title">Daftar Link SV Tersimpan (0)</label>
+        <div id="official-saved-list" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn btn-outline" type="button" style="color:#ef4444;border-color:#ef4444;" onclick="clearOfficialWebLink()">Hapus Semua SV</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('official-link-modal')">Tutup</button>
       </div>
     </div>
   </div>
@@ -1131,13 +1139,94 @@
       return String(channel.baseName || channel.name || channel.url).toLowerCase().trim();
     }
 
+    function getChannelSvEntries(channel) {
+      if (!channel) return [];
+      const savedMap = getSavedOfficialLinks();
+      const val = savedMap[getChannelOfficialKey(channel)];
+      if (!val) return [];
+      if (Array.isArray(val)) {
+        return val.filter(item => item && item.url);
+      }
+      if (typeof val === 'string') {
+        return [{ url: val, label: 'Link 1' }];
+      }
+      return [];
+    }
+
     function getEffectiveOfficialUrl(channel) {
       if (!channel) return '';
-      const savedMap = getSavedOfficialLinks();
-      const key = getChannelOfficialKey(channel);
-      if (savedMap[key]) return savedMap[key];
+      const entries = getChannelSvEntries(channel);
+      if (entries.length > 0) return entries[0].url;
       if (channel.officialUrl) return channel.officialUrl;
       return '';
+    }
+
+    function renderOfficialSavedList(channel = currentChannel) {
+      const listEl = document.getElementById('official-saved-list');
+      const titleEl = document.getElementById('official-saved-list-title');
+      if (!listEl || !titleEl || !channel) return;
+
+      const entries = getChannelSvEntries(channel);
+      titleEl.textContent = `Daftar Link SV Tersimpan (${entries.length} link — tanpa batas)`;
+
+      if (entries.length === 0) {
+        listEl.innerHTML = '<div style="font-size:12px;color:#64748b;padding:10px;background:#f4faf6;border-radius:10px;border:1px dashed #bbf7d0;">Belum ada link SV untuk saluran ini. Isi form di atas lalu klik <strong>Simpan Link (SV)</strong>.</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      entries.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'background:#f4faf6;border:1.5px solid #d1fae5;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;';
+
+        const topRow = document.createElement('div');
+        topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;';
+
+        const badge = document.createElement('span');
+        badge.style.cssText = 'font-size:11px;font-weight:800;color:#047857;';
+        badge.textContent = `#${idx + 1} ${item.label || 'Web Resmi'}${idx === 0 ? ' • Utama' : ''}`;
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
+
+        const openOneBtn = document.createElement('button');
+        openOneBtn.type = 'button';
+        openOneBtn.className = 'btn btn-green';
+        openOneBtn.style.cssText = 'padding:5px 9px;font-size:11px;';
+        openOneBtn.textContent = '🌐 Buka';
+        openOneBtn.onclick = () => window.open(item.url, '_blank', 'noopener,noreferrer');
+
+        actions.appendChild(openOneBtn);
+
+        if (idx > 0) {
+          const setMainBtn = document.createElement('button');
+          setMainBtn.type = 'button';
+          setMainBtn.className = 'btn btn-outline';
+          setMainBtn.style.cssText = 'padding:5px 9px;font-size:11px;';
+          setMainBtn.textContent = '⭐ Jadikan Utama';
+          setMainBtn.onclick = () => promoteOfficialLinkToTop(idx);
+          actions.appendChild(setMainBtn);
+        }
+
+        const delOneBtn = document.createElement('button');
+        delOneBtn.type = 'button';
+        delOneBtn.className = 'btn btn-outline';
+        delOneBtn.style.cssText = 'padding:5px 9px;font-size:11px;color:#ef4444;border-color:#ef4444;';
+        delOneBtn.textContent = 'Hapus';
+        delOneBtn.onclick = () => removeOfficialLinkAt(idx);
+        actions.appendChild(delOneBtn);
+
+        topRow.appendChild(badge);
+        topRow.appendChild(actions);
+
+        const urlTxt = document.createElement('div');
+        urlTxt.style.cssText = 'font-size:11px;color:#0f172a;word-break:break-all;font-weight:600;';
+        urlTxt.textContent = item.url;
+
+        row.appendChild(topRow);
+        row.appendChild(urlTxt);
+        listEl.appendChild(row);
+      });
     }
 
     function refreshOfficialWebUI(channel = currentChannel) {
@@ -1152,18 +1241,22 @@
         return;
       }
 
+      const entries = getChannelSvEntries(channel);
       const url = getEffectiveOfficialUrl(channel);
-      const savedMap = getSavedOfficialLinks();
-      const isSaved = Boolean(savedMap[getChannelOfficialKey(channel)]);
 
-      if (url) {
-        statusEl.textContent = `Web Resmi (${isSaved ? 'SV Tersimpan' : 'Playlist'}): ${url}`;
+      if (entries.length > 0) {
+        const extraCount = entries.length > 1 ? ` (+${entries.length - 1} link SV lain)` : '';
+        statusEl.textContent = `Web Resmi (${entries.length} SV): ${url}${extraCount}`;
         openBtn.disabled = false;
-        svBtn.textContent = '💾 SV ✓';
+        svBtn.textContent = `💾 SV (${entries.length})`;
+      } else if (url) {
+        statusEl.textContent = `Web Resmi (Playlist): ${url}`;
+        openBtn.disabled = false;
+        svBtn.textContent = '💾 SV (0)';
       } else {
-        statusEl.textContent = 'Web Resmi: Belum tersimpan (klik SV untuk simpan link resmi)';
+        statusEl.textContent = 'Web Resmi (SV): Belum ada link tersimpan (bisa simpan sebanyak mungkin)';
         openBtn.disabled = false;
-        svBtn.textContent = '💾 SV';
+        svBtn.textContent = '💾 SV (0)';
       }
     }
 
@@ -1172,7 +1265,9 @@
         return showToast('Pilih saluran terlebih dahulu');
       }
       document.getElementById('official-ch-label').value = currentChannel.name;
-      document.getElementById('official-web-input').value = getEffectiveOfficialUrl(currentChannel);
+      document.getElementById('official-label-input').value = '';
+      document.getElementById('official-web-input').value = '';
+      renderOfficialSavedList(currentChannel);
       document.getElementById('official-link-modal').classList.add('open');
       setTimeout(() => {
         const inp = document.getElementById('official-web-input');
@@ -1183,7 +1278,10 @@
     function saveOfficialWebLink() {
       if (!currentChannel) return;
       const inp = document.getElementById('official-web-input');
+      const lblInp = document.getElementById('official-label-input');
       let rawUrl = (inp ? inp.value : '').trim();
+      const rawLabel = (lblInp ? lblInp.value : '').trim();
+
       if (!rawUrl) {
         return showToast('Masukkan URL web resmi terlebih dahulu');
       }
@@ -1197,11 +1295,56 @@
       }
 
       const savedMap = getSavedOfficialLinks();
-      savedMap[getChannelOfficialKey(currentChannel)] = rawUrl;
+      const key = getChannelOfficialKey(currentChannel);
+      const currentList = getChannelSvEntries(currentChannel);
+      const nextIndex = currentList.length + 1;
+
+      currentList.push({
+        label: rawLabel || `Link ${nextIndex}`,
+        url: rawUrl
+      });
+
+      savedMap[key] = currentList;
       setSavedOfficialLinks(savedMap);
       refreshOfficialWebUI(currentChannel);
-      closeModal('official-link-modal');
-      showToast(`Link web resmi ${currentChannel.name} disimpan (SV)`);
+      renderOfficialSavedList(currentChannel);
+
+      if (inp) inp.value = '';
+      if (lblInp) lblInp.value = '';
+      showToast(`Link SV ke-${currentList.length} untuk ${currentChannel.name} tersimpan`);
+    }
+
+    function promoteOfficialLinkToTop(index) {
+      if (!currentChannel) return;
+      const savedMap = getSavedOfficialLinks();
+      const key = getChannelOfficialKey(currentChannel);
+      const list = getChannelSvEntries(currentChannel);
+      if (index <= 0 || index >= list.length) return;
+      const [picked] = list.splice(index, 1);
+      list.unshift(picked);
+      savedMap[key] = list;
+      setSavedOfficialLinks(savedMap);
+      refreshOfficialWebUI(currentChannel);
+      renderOfficialSavedList(currentChannel);
+      showToast('Link dijadikan utama saat klik Buka Web Resmi');
+    }
+
+    function removeOfficialLinkAt(index) {
+      if (!currentChannel) return;
+      const savedMap = getSavedOfficialLinks();
+      const key = getChannelOfficialKey(currentChannel);
+      const list = getChannelSvEntries(currentChannel);
+      if (index < 0 || index >= list.length) return;
+      list.splice(index, 1);
+      if (list.length === 0) {
+        delete savedMap[key];
+      } else {
+        savedMap[key] = list;
+      }
+      setSavedOfficialLinks(savedMap);
+      refreshOfficialWebUI(currentChannel);
+      renderOfficialSavedList(currentChannel);
+      showToast('Satu link SV dihapus');
     }
 
     function clearOfficialWebLink() {
@@ -1209,11 +1352,9 @@
       const savedMap = getSavedOfficialLinks();
       delete savedMap[getChannelOfficialKey(currentChannel)];
       setSavedOfficialLinks(savedMap);
-      const inp = document.getElementById('official-web-input');
-      if (inp) inp.value = '';
       refreshOfficialWebUI(currentChannel);
-      closeModal('official-link-modal');
-      showToast('Link SV saluran dihapus');
+      renderOfficialSavedList(currentChannel);
+      showToast('Semua link SV saluran ini dihapus');
     }
 
     function openOfficialWeb() {
