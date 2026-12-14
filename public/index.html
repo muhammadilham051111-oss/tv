@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ILHAM TV — Live Streaming TV Indonesia</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,11 +22,13 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    html, body {
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
       font-family: 'Plus Jakarta Sans', sans-serif;
       background: var(--bg-main);
       color: var(--text-main);
-      overflow-x: hidden;
     }
 
     /* ================= SUPER GAMING LOADING SCENE ================= */
@@ -48,7 +50,6 @@
       transform: scale(1.06);
     }
 
-    /* Cyber Grid Latar */
     .cyber-grid {
       position: absolute;
       inset: -50%;
@@ -64,15 +65,14 @@
       100% { transform: perspective(500px) rotateX(60deg) translateY(42px); }
     }
 
-    /* HUD Reactor Ring */
     .hud-core {
       position: relative;
-      width: 150px;
-      height: 150px;
+      width: 140px;
+      height: 140px;
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 26px;
+      margin-bottom: 22px;
       z-index: 2;
     }
     .ring-outer {
@@ -85,7 +85,7 @@
     }
     .ring-inner {
       position: absolute;
-      inset: 14px;
+      inset: 13px;
       border-radius: 50%;
       border: 4px solid transparent;
       border-top-color: var(--green-dark);
@@ -93,14 +93,14 @@
       animation: spinLeft 1.6s linear infinite;
     }
     .core-badge {
-      width: 92px;
-      height: 92px;
+      width: 86px;
+      height: 86px;
       border-radius: 50%;
       background: linear-gradient(135deg, #10b981, #047857);
       color: #fff;
       font-family: 'Orbitron', sans-serif;
       font-weight: 900;
-      font-size: 20px;
+      font-size: 19px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -119,9 +119,9 @@
       position: relative;
       z-index: 2;
       font-family: 'Orbitron', sans-serif;
-      font-size: 32px;
+      font-size: clamp(24px, 6vw, 32px);
       font-weight: 900;
-      letter-spacing: 4px;
+      letter-spacing: 3px;
       color: var(--green-dark);
       text-shadow: 0 2px 14px rgba(16, 185, 129, 0.35);
     }
@@ -129,22 +129,24 @@
       position: relative;
       z-index: 2;
       font-family: 'Orbitron', sans-serif;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 2.5px;
+      letter-spacing: 2px;
       color: var(--green-primary);
       margin-top: 6px;
+      text-align: center;
+      padding: 0 12px;
     }
 
     .progress-wrap {
       position: relative;
       z-index: 2;
-      width: min(340px, 82vw);
+      width: min(320px, 84vw);
       height: 12px;
       background: #ffffff;
       border: 2px solid var(--green-primary);
       border-radius: 99px;
-      margin-top: 22px;
+      margin-top: 20px;
       overflow: hidden;
       box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
     }
@@ -168,24 +170,27 @@
       position: sticky;
       top: 0;
       z-index: 50;
-      background: rgba(255, 255, 255, 0.94);
+      width: 100%;
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(12px);
       border-bottom: 2px solid var(--border);
-      padding: 12px 18px;
+      padding: 10px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
     .brand-icon {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
       border-radius: 10px;
       background: linear-gradient(135deg, var(--green-primary), var(--green-dark));
       color: #fff;
@@ -193,15 +198,16 @@
       font-weight: 900;
       display: grid;
       place-items: center;
-      font-size: 15px;
+      font-size: 14px;
       box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
     }
     .brand h1 {
       font-family: 'Orbitron', sans-serif;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 900;
       color: var(--green-dark);
       letter-spacing: 1px;
+      line-height: 1.1;
     }
     .brand span {
       display: block;
@@ -212,20 +218,22 @@
 
     .nav-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
     .btn {
       border: none;
       border-radius: 10px;
-      padding: 9px 14px;
+      padding: 8px 12px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
       transition: 0.2s;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      white-space: nowrap;
     }
     .btn-green {
       background: var(--green-primary);
@@ -240,20 +248,52 @@
     }
     .btn-outline:hover { background: var(--green-soft); }
 
-    /* ================= LAYOUT UTAMA ================= */
+    /* ================= LAYOUT RESPONSIF PORTRAIT & LANDSCAPE ================= */
     .container {
-      max-width: 1320px;
+      width: 100%;
+      max-width: 1360px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 12px;
       display: grid;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 18px;
-    }
-    @media (max-width: 900px) {
-      .container { grid-template-columns: 1fr; }
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 14px;
     }
 
-    /* PLAYER CARD */
+    /* Portrait HP / layar sempit */
+    @media (max-width: 820px) {
+      .container {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 10px;
+        gap: 12px;
+      }
+    }
+
+    /* Landscape HP / layar lebar pendek */
+    @media (orientation: landscape) and (max-height: 540px) {
+      header {
+        position: static;
+        padding: 8px 12px;
+      }
+      .container {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        padding: 8px 12px;
+        gap: 10px;
+        align-items: start;
+      }
+      .player-card {
+        position: static !important;
+      }
+      .video-box {
+        max-height: 62vh;
+        width: 100%;
+        aspect-ratio: auto;
+        height: min(62vh, 56.25vw);
+      }
+      .channel-grid {
+        max-height: 62vh !important;
+      }
+    }
+
     .player-card {
       background: var(--bg-card);
       border: 2px solid var(--border);
@@ -261,68 +301,143 @@
       overflow: hidden;
       box-shadow: 0 8px 24px rgba(16, 185, 129, 0.08);
       position: sticky;
-      top: 76px;
+      top: 72px;
       align-self: start;
+      width: 100%;
+      min-width: 0;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 820px) {
       .player-card { position: static; }
     }
+
     .video-box {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
       background: #061810;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     video {
       width: 100%;
       height: 100%;
+      max-width: 100%;
+      max-height: 100%;
       object-fit: contain;
+      display: block;
     }
+
+    /* Badge LIVE di pojok kiri atas player */
+    .live-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 12;
+      background: rgba(220, 38, 38, 0.92);
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding: 4px 9px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: none;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #fff;
+      animation: blinkLive 1s infinite;
+    }
+    @keyframes blinkLive {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    /* Tombol Fullscreen Aman di Portrait & Landscape */
+    .fs-btn {
+      position: absolute;
+      bottom: 46px;
+      right: 10px;
+      z-index: 15;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .fs-btn:hover { background: var(--green-dark); }
+
     .player-overlay-msg {
       position: absolute;
       inset: 0;
+      z-index: 20;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: rgba(6, 24, 16, 0.88);
+      background: rgba(6, 24, 16, 0.9);
       color: #fff;
       text-align: center;
-      padding: 20px;
+      padding: 18px;
       gap: 10px;
     }
     .player-overlay-msg.show { display: flex; }
 
     .now-playing {
-      padding: 14px 16px;
+      padding: 12px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       background: #ffffff;
+      flex-wrap: wrap;
     }
     .now-playing h2 {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       color: var(--text-main);
     }
     .now-playing p {
       font-size: 12px;
       color: var(--green-dark);
-      font-weight: 600;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .status-live-pill {
+      background: var(--green-soft);
+      color: var(--green-dark);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
     }
 
-    /* CHANNEL LIST */
     .list-card {
       background: var(--bg-card);
       border: 2px solid var(--border);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       box-shadow: 0 8px 24px rgba(16, 185, 129, 0.08);
+      width: 100%;
+      min-width: 0;
     }
     .search-box {
       width: 100%;
-      padding: 11px 14px;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 2px solid var(--border);
       font-size: 14px;
@@ -338,6 +453,7 @@
       overflow-x: auto;
       padding-bottom: 8px;
       margin-bottom: 10px;
+      max-width: 100%;
     }
     .pill {
       white-space: nowrap;
@@ -349,6 +465,7 @@
       background: #fff;
       color: var(--text-muted);
       cursor: pointer;
+      flex-shrink: 0;
     }
     .pill.active {
       background: var(--green-primary);
@@ -358,12 +475,19 @@
 
     .channel-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
       gap: 10px;
-      max-height: 64vh;
+      max-height: 62vh;
       overflow-y: auto;
-      padding-right: 4px;
+      padding-right: 2px;
     }
+    @media (max-width: 480px) {
+      .channel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+    }
+
     .ch-item {
       background: var(--bg-main);
       border: 1.5px solid var(--border);
@@ -374,8 +498,9 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 8px;
+      gap: 7px;
       transition: 0.18s;
+      min-width: 0;
     }
     .ch-item:hover {
       border-color: var(--green-primary);
@@ -387,8 +512,8 @@
       border: 2px solid var(--green-primary);
     }
     .ch-logo {
-      width: 52px;
-      height: 52px;
+      width: 50px;
+      height: 50px;
       border-radius: 10px;
       background: #fff;
       object-fit: contain;
@@ -400,9 +525,9 @@
       font-weight: 700;
       color: var(--text-main);
       line-height: 1.3;
+      word-break: break-word;
     }
 
-    /* MODAL */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -412,7 +537,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
@@ -421,12 +546,12 @@
       border-radius: 16px;
       width: 100%;
       max-width: 520px;
-      padding: 20px;
+      padding: 18px;
       max-height: 88vh;
       overflow-y: auto;
     }
     .modal h3 {
-      font-size: 18px;
+      font-size: 17px;
       color: var(--green-dark);
       margin-bottom: 12px;
     }
@@ -458,13 +583,14 @@
     .report-card.auto { border-left-color: var(--danger); }
     .toast {
       position: fixed;
-      bottom: 20px;
-      right: 20px;
+      bottom: 16px;
+      right: 16px;
+      max-width: calc(100vw - 32px);
       background: var(--green-dark);
       color: #fff;
-      padding: 11px 16px;
+      padding: 10px 14px;
       border-radius: 12px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       z-index: 500;
       display: none;
@@ -474,7 +600,6 @@
 </head>
 <body>
 
-  <!-- SUPER GAMING LOADING SCENE -->
   <div id="gaming-loader">
     <div class="cyber-grid"></div>
     <div class="hud-core">
@@ -490,7 +615,6 @@
     <div class="loader-status" id="loader-text">INITIALIZING SYSTEM... 0%</div>
   </div>
 
-  <!-- HEADER -->
   <header>
     <div class="brand">
       <div class="brand-icon">ITV</div>
@@ -500,17 +624,17 @@
       </div>
     </div>
     <div class="nav-actions">
-      <button class="btn btn-outline" onclick="openFeedbackModal()">📢 Lapor / Feedback</button>
+      <button class="btn btn-outline" onclick="openFeedbackModal()">📢 Lapor</button>
       <button class="btn btn-green" onclick="openAdminModal()">🛡️ Admin</button>
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
   <main class="container">
-    <!-- PLAYER -->
-    <section class="player-card">
-      <div class="video-box">
-        <video id="video-player" controls autoplay playsinline></video>
+    <section class="player-card" id="player-section">
+      <div class="video-box" id="video-container">
+        <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+        <video id="video-player" controls autoplay playsinline webkit-playsinline></video>
+        <button class="fs-btn" type="button" onclick="toggleFullscreen()">⛶ Layar Penuh</button>
         <div class="player-overlay-msg" id="player-error-box">
           <div style="font-size:28px;">⚠️</div>
           <strong id="error-title">Saluran Gagal Dimuat</strong>
@@ -521,13 +645,15 @@
       <div class="now-playing">
         <div>
           <h2 id="current-ch-name">Memuat Saluran...</h2>
-          <p id="current-ch-group">TV Indonesia</p>
+          <p>
+            <span class="status-live-pill">● LIVE</span>
+            <span id="current-ch-group">TV Indonesia</span>
+          </p>
         </div>
         <button class="btn btn-outline" onclick="openFeedbackModal(true)">Laporkan Error</button>
       </div>
     </section>
 
-    <!-- DAFTAR CHANNEL -->
     <section class="list-card">
       <input type="text" id="search-input" class="search-box" placeholder="Cari SCTV, Indosiar, Trans TV, Trans7, TVRI..." oninput="renderChannels()" />
       <div class="category-pills" id="category-pills"></div>
@@ -535,7 +661,6 @@
     </section>
   </main>
 
-  <!-- MODAL FEEDBACK USER -->
   <div class="modal-backdrop" id="feedback-modal">
     <div class="modal">
       <h3>📢 Kirim Laporan / Feedback ke Admin</h3>
@@ -554,7 +679,6 @@
     </div>
   </div>
 
-  <!-- MODAL ADMIN (PASSWORD DIVERIFIKASI SERVER VERCEL) -->
   <div class="modal-backdrop" id="admin-modal">
     <div class="modal">
       <h3>🛡️ Panel Admin Ilham TV</h3>
@@ -588,7 +712,6 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    // Filter ketat hanya TV Indonesia
     const INDO_GROUPS = new Set([
       'Indonesia Channels',
       'TVRI',
@@ -611,7 +734,6 @@
       setTimeout(() => { t.style.display = 'none'; }, 3200);
     }
 
-    // Gaming Loader Animation
     function runGamingLoader(onComplete) {
       const bar = document.getElementById('loader-bar');
       const txt = document.getElementById('loader-text');
@@ -637,9 +759,44 @@
       }, 360);
     }
 
-    // Parse M3U otomatis dari /playlist.m3u (tanpa minta input URL M3U lagi)
+    // Samarkan durasi VOD agar player menampilkan indikator LIVE dan tidak menonjolkan durasi menit statis
+    function enforceLiveUI(video) {
+      try {
+        Object.defineProperty(video, 'duration', {
+          get() { return Infinity; },
+          configurable: true
+        });
+      } catch (e) {}
+    }
+
+    async function toggleFullscreen() {
+      const container = document.getElementById('video-container');
+      const video = document.getElementById('video-player');
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+          if (screen.orientation && screen.orientation.unlock) {
+            try { screen.orientation.unlock(); } catch (e) {}
+          }
+          return;
+        }
+        if (container.requestFullscreen) {
+          await container.requestFullscreen();
+        } else if (video.webkitEnterFullscreen) {
+          video.webkitEnterFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          try { await screen.orientation.lock('landscape'); } catch (e) {}
+        }
+      } catch (e) {
+        showToast('Putar HP ke mode landscape untuk layar lebih luas');
+      }
+    }
+
     function parseM3U(text) {
-      const lines = text.split(/\r?\n/);
+      const lines = text.split(/
+?
+/);
       const list = [];
       let pending = null;
 
@@ -685,7 +842,7 @@
       const pills = document.getElementById('category-pills');
       const groups = ['SEMUA', ...new Set(allChannels.map(c => c.group))];
       pills.innerHTML = groups.map(g => `
-        <button class="pill ${g === selectedGroup ? 'active' : ''}" onclick="selectGroup('${g.replace(/'/g, "\\'")}')">
+        <button class="pill ${g === selectedGroup ? 'active' : ''}" onclick="selectGroup('${g.replace(/'/g, "\'")}')">
           ${g === 'SEMUA' ? 'Semua TV Indo (' + allChannels.length + ')' : g}
         </button>
       `).join('');
@@ -718,7 +875,6 @@
       }).join('');
     }
 
-    // Laporan Otomatis ke Vercel ketika TV gagal dibuka
     async function sendAutoErrorReport(channel, reason) {
       if (!channel || reportedUrls.has(channel.url)) return;
       reportedUrls.add(channel.url);
@@ -744,6 +900,8 @@
       renderChannels();
 
       const video = document.getElementById('video-player');
+      enforceLiveUI(video);
+
       if (hlsInstance) {
         hlsInstance.destroy();
         hlsInstance = null;
@@ -756,15 +914,40 @@
       };
 
       if (Hls.isSupported() && channel.url.includes('.m3u8')) {
-        hlsInstance = new Hls({ enableWorker: true });
+        // Konfigurasi HLS yang menjaga kualitas tinggi + buffer stabil & pemulihan otomatis
+        hlsInstance = new Hls({
+          enableWorker: true,
+          lowLatencyMode: false,
+          backBufferLength: 30,
+          maxBufferLength: 30,
+          maxMaxBufferLength: 60,
+          manifestLoadingMaxRetry: 4,
+          levelLoadingMaxRetry: 4,
+          fragLoadingMaxRetry: 4
+        });
         hlsInstance.loadSource(channel.url);
         hlsInstance.attachMedia(video);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          // Pilih kualitas tertinggi yang tersedia secara default agar gambar tidak jelek
+          if (hlsInstance.levels && hlsInstance.levels.length > 0) {
+            hlsInstance.currentLevel = hlsInstance.levels.length - 1;
+          }
           video.play().catch(() => {});
         });
         hlsInstance.on(Hls.Events.ERROR, (event, data) => {
           if (data.fatal) {
-            handleFail(`HLS Fatal Error (${data.details})`);
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              hlsInstance.startLoad();
+              setTimeout(() => {
+                if (video.readyState === 0) {
+                  handleFail(`HLS Network Error (${data.details})`);
+                }
+              }, 4500);
+            } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              hlsInstance.recoverMediaError();
+            } else {
+              handleFail(`HLS Fatal Error (${data.details})`);
+            }
           }
         });
       } else {
@@ -773,7 +956,7 @@
         video.play().catch(() => {});
       }
 
-      if (scrollTop && window.innerWidth <= 900) {
+      if (scrollTop && window.innerWidth <= 820) {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
@@ -785,7 +968,6 @@
       }
     }
 
-    // Modal Controls
     function openFeedbackModal(prefill = false) {
       document.getElementById('fb-channel').value = prefill && currentChannel ? currentChannel.name : '';
       document.getElementById('fb-message').value = prefill && currentChannel ? 'Saluran tidak bisa diputar / buffering' : '';
@@ -824,7 +1006,6 @@
       }
     }
 
-    // Admin Login (Cek password langsung ke backend Vercel)
     async function loginAdmin() {
       const pass = document.getElementById('admin-pass-input').value;
       if (!pass) return showToast('Masukkan password admin');
