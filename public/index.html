@@ -31,7 +31,6 @@
       color: var(--text-main);
     }
 
-    /* ================= SUPER GAMING LOADING SCENE ================= */
     #gaming-loader {
       position: fixed;
       inset: 0;
@@ -42,12 +41,12 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      transition: opacity 0.6s ease, transform 0.6s ease;
+      transition: opacity 0.5s ease, transform 0.5s ease;
     }
     #gaming-loader.hidden {
       opacity: 0;
       pointer-events: none;
-      transform: scale(1.06);
+      transform: scale(1.05);
     }
 
     .cyber-grid {
@@ -123,7 +122,6 @@
       font-weight: 900;
       letter-spacing: 3px;
       color: var(--green-dark);
-      text-shadow: 0 2px 14px rgba(16, 185, 129, 0.35);
     }
     .loader-sub {
       position: relative;
@@ -165,7 +163,6 @@
       color: var(--text-muted);
     }
 
-    /* ================= NAVBAR & HEADER ================= */
     header {
       position: sticky;
       top: 0;
@@ -199,7 +196,6 @@
       display: grid;
       place-items: center;
       font-size: 14px;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
     }
     .brand h1 {
       font-family: 'Orbitron', sans-serif;
@@ -238,7 +234,6 @@
     .btn-green {
       background: var(--green-primary);
       color: #fff;
-      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
     }
     .btn-green:hover { background: var(--green-dark); }
     .btn-outline {
@@ -248,7 +243,6 @@
     }
     .btn-outline:hover { background: var(--green-soft); }
 
-    /* ================= LAYOUT RESPONSIF PORTRAIT & LANDSCAPE ================= */
     .container {
       width: 100%;
       max-width: 1360px;
@@ -259,7 +253,6 @@
       gap: 14px;
     }
 
-    /* Portrait HP / layar sempit */
     @media (max-width: 820px) {
       .container {
         grid-template-columns: minmax(0, 1fr);
@@ -268,7 +261,6 @@
       }
     }
 
-    /* Landscape HP / layar lebar pendek */
     @media (orientation: landscape) and (max-height: 540px) {
       header {
         position: static;
@@ -329,7 +321,6 @@
       display: block;
     }
 
-    /* Badge LIVE di pojok kiri atas player */
     .live-badge {
       position: absolute;
       top: 10px;
@@ -360,7 +351,6 @@
       50% { opacity: 0.25; }
     }
 
-    /* Tombol Fullscreen Aman di Portrait & Landscape */
     .fs-btn {
       position: absolute;
       bottom: 46px;
@@ -624,8 +614,8 @@
       </div>
     </div>
     <div class="nav-actions">
-      <button class="btn btn-outline" onclick="openFeedbackModal()">📢 Lapor</button>
-      <button class="btn btn-green" onclick="openAdminModal()">🛡️ Admin</button>
+      <button class="btn btn-outline" type="button" onclick="openFeedbackModal()">📢 Lapor</button>
+      <button class="btn btn-green" type="button" onclick="openAdminModal()">🛡️ Admin</button>
     </div>
   </header>
 
@@ -639,7 +629,7 @@
           <div style="font-size:28px;">⚠️</div>
           <strong id="error-title">Saluran Gagal Dimuat</strong>
           <p style="font-size:12px;color:#cbd5e1;">Laporan error otomatis telah dikirim ke Admin Vercel.</p>
-          <button class="btn btn-green" onclick="retryCurrent()">🔄 Coba Muat Ulang</button>
+          <button class="btn btn-green" type="button" onclick="retryCurrent()">🔄 Coba Muat Ulang</button>
         </div>
       </div>
       <div class="now-playing">
@@ -650,7 +640,7 @@
             <span id="current-ch-group">TV Indonesia</span>
           </p>
         </div>
-        <button class="btn btn-outline" onclick="openFeedbackModal(true)">Laporkan Error</button>
+        <button class="btn btn-outline" type="button" onclick="openFeedbackModal(true)">Laporkan Error</button>
       </div>
     </section>
 
@@ -673,8 +663,8 @@
         <textarea id="fb-message" rows="3" placeholder="Tulis kendala atau saran saluran TV..."></textarea>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button class="btn btn-outline" onclick="closeModal('feedback-modal')">Batal</button>
-        <button class="btn btn-green" onclick="submitManualFeedback()">Kirim Laporan</button>
+        <button class="btn btn-outline" type="button" onclick="closeModal('feedback-modal')">Batal</button>
+        <button class="btn btn-green" type="button" onclick="submitManualFeedback()">Kirim Laporan</button>
       </div>
     </div>
   </div>
@@ -688,8 +678,8 @@
           <input type="password" id="admin-pass-input" placeholder="••••••••" onkeydown="if(event.key==='Enter') loginAdmin()" />
         </div>
         <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button class="btn btn-outline" onclick="closeModal('admin-modal')">Tutup</button>
-          <button class="btn btn-green" onclick="loginAdmin()">Masuk</button>
+          <button class="btn btn-outline" type="button" onclick="closeModal('admin-modal')">Tutup</button>
+          <button class="btn btn-green" type="button" onclick="loginAdmin()">Masuk</button>
         </div>
       </div>
 
@@ -697,13 +687,13 @@
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <span style="font-size:12px;font-weight:700;color:var(--green-dark);" id="report-count">0 Laporan</span>
           <div style="display:flex;gap:6px;">
-            <button class="btn btn-outline" onclick="loadAdminReports()">Refresh</button>
-            <button class="btn btn-outline" style="color:#ef4444;border-color:#ef4444;" onclick="clearAdminReports()">Hapus Semua</button>
+            <button class="btn btn-outline" type="button" onclick="loadAdminReports()">Refresh</button>
+            <button class="btn btn-outline" type="button" style="color:#ef4444;border-color:#ef4444;" onclick="clearAdminReports()">Hapus Semua</button>
           </div>
         </div>
         <div id="admin-reports-list"></div>
         <div style="margin-top:12px;text-align:right;">
-          <button class="btn btn-outline" onclick="closeModal('admin-modal')">Tutup</button>
+          <button class="btn btn-outline" type="button" onclick="closeModal('admin-modal')">Tutup</button>
         </div>
       </div>
     </div>
@@ -726,6 +716,7 @@
     let hlsInstance = null;
     let reportedUrls = new Set();
     let sessionAdminPass = '';
+    let loaderHidden = false;
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -734,7 +725,18 @@
       setTimeout(() => { t.style.display = 'none'; }, 3200);
     }
 
-    function runGamingLoader(onComplete) {
+    function hideLoaderNow() {
+      if (loaderHidden) return;
+      loaderHidden = true;
+      const bar = document.getElementById('loader-bar');
+      const txt = document.getElementById('loader-text');
+      const el = document.getElementById('gaming-loader');
+      if (bar) bar.style.width = '100%';
+      if (txt) txt.textContent = 'SYSTEM READY! 100%';
+      if (el) el.classList.add('hidden');
+    }
+
+    function runGamingLoader() {
       const bar = document.getElementById('loader-bar');
       const txt = document.getElementById('loader-text');
       const steps = [
@@ -745,21 +747,24 @@
       ];
       let idx = 0;
       const timer = setInterval(() => {
+        if (loaderHidden) {
+          clearInterval(timer);
+          return;
+        }
         if (idx < steps.length) {
           bar.style.width = steps[idx][0] + '%';
           txt.textContent = steps[idx][1];
           idx++;
         } else {
           clearInterval(timer);
-          setTimeout(() => {
-            document.getElementById('gaming-loader').classList.add('hidden');
-            if (onComplete) onComplete();
-          }, 300);
+          setTimeout(hideLoaderNow, 250);
         }
-      }, 360);
+      }, 250);
+
+      // Pengaman agar tidak pernah nyangkut di 0% lebih dari 3 detik
+      setTimeout(hideLoaderNow, 3000);
     }
 
-    // Samarkan durasi VOD agar player menampilkan indikator LIVE dan tidak menonjolkan durasi menit statis
     function enforceLiveUI(video) {
       try {
         Object.defineProperty(video, 'duration', {
@@ -794,9 +799,7 @@
     }
 
     function parseM3U(text) {
-      const lines = text.split(/
-?
-/);
+      const lines = String(text || '').split(new RegExp('\\r?\\n'));
       const list = [];
       let pending = null;
 
@@ -809,13 +812,18 @@
           const name = line.split(',').pop().trim();
           const group = groupMatch ? groupMatch[1] : 'Indonesia Channels';
           pending = {
-            name,
+            name: name || 'Saluran TV',
             group,
             logo: logoMatch ? logoMatch[1] : ''
           };
         } else if (!line.startsWith('#') && pending) {
           if (INDO_GROUPS.has(pending.group)) {
-            list.push({ ...pending, url: line });
+            list.push({
+              name: pending.name,
+              group: pending.group,
+              logo: pending.logo,
+              url: line
+            });
           }
           pending = null;
         }
@@ -832,26 +840,33 @@
         renderChannels();
         if (allChannels.length > 0) {
           playChannel(allChannels[0], false);
+        } else {
+          document.getElementById('current-ch-name').textContent = 'Playlist Kosong';
         }
       } catch (err) {
         showToast('Gagal memuat playlist.m3u');
+        document.getElementById('current-ch-name').textContent = 'Gagal Memuat Playlist';
+      } finally {
+        setTimeout(hideLoaderNow, 400);
       }
     }
 
     function buildCategories() {
       const pills = document.getElementById('category-pills');
       const groups = ['SEMUA', ...new Set(allChannels.map(c => c.group))];
-      pills.innerHTML = groups.map(g => `
-        <button class="pill ${g === selectedGroup ? 'active' : ''}" onclick="selectGroup('${g.replace(/'/g, "\'")}')">
+      pills.innerHTML = groups.map((g, idx) => `
+        <button class="pill ${g === selectedGroup ? 'active' : ''}" type="button" data-group-idx="${idx}">
           ${g === 'SEMUA' ? 'Semua TV Indo (' + allChannels.length + ')' : g}
         </button>
       `).join('');
-    }
 
-    function selectGroup(g) {
-      selectedGroup = g;
-      buildCategories();
-      renderChannels();
+      Array.from(pills.querySelectorAll('.pill')).forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+          selectedGroup = groups[idx];
+          buildCategories();
+          renderChannels();
+        });
+      });
     }
 
     function renderChannels() {
@@ -863,16 +878,29 @@
         return matchGroup && matchQuery;
       });
 
-      grid.innerHTML = filtered.map((c) => {
+      const fallbackLogo = 'https://via.placeholder.com/60x60/10b981/ffffff?text=TV';
+      grid.innerHTML = '';
+
+      filtered.forEach((c) => {
         const isActive = currentChannel && currentChannel.url === c.url;
-        const fallbackLogo = 'https://via.placeholder.com/60x60/10b981/ffffff?text=TV';
-        return `
-          <div class="ch-item ${isActive ? 'active' : ''}" onclick='playChannel(${JSON.stringify(c).replace(/'/g, "&#39;")})'>
-            <img class="ch-logo" src="${c.logo || fallbackLogo}" onerror="this.src='${fallbackLogo}'" alt="${c.name}" />
-            <div class="ch-name">${c.name}</div>
-          </div>
-        `;
-      }).join('');
+        const item = document.createElement('div');
+        item.className = 'ch-item' + (isActive ? ' active' : '');
+
+        const img = document.createElement('img');
+        img.className = 'ch-logo';
+        img.src = c.logo || fallbackLogo;
+        img.alt = c.name;
+        img.onerror = function() { this.src = fallbackLogo; };
+
+        const label = document.createElement('div');
+        label.className = 'ch-name';
+        label.textContent = c.name;
+
+        item.appendChild(img);
+        item.appendChild(label);
+        item.addEventListener('click', () => playChannel(c, true));
+        grid.appendChild(item);
+      });
     }
 
     async function sendAutoErrorReport(channel, reason) {
@@ -913,8 +941,7 @@
         sendAutoErrorReport(channel, reason);
       };
 
-      if (Hls.isSupported() && channel.url.includes('.m3u8')) {
-        // Konfigurasi HLS yang menjaga kualitas tinggi + buffer stabil & pemulihan otomatis
+      if (window.Hls && Hls.isSupported() && channel.url.includes('.m3u8')) {
         hlsInstance = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
@@ -928,7 +955,6 @@
         hlsInstance.loadSource(channel.url);
         hlsInstance.attachMedia(video);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-          // Pilih kualitas tertinggi yang tersedia secara default agar gambar tidak jelek
           if (hlsInstance.levels && hlsInstance.levels.length > 0) {
             hlsInstance.currentLevel = hlsInstance.levels.length - 1;
           }
@@ -1062,8 +1088,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      initApp();
       runGamingLoader();
+      initApp();
     });
   </script>
 </body>
