@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ILHAM TV — Live Streaming TV Indonesia</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #f4faf6;
+      --bg-card: #ffffff;
+      --green-primary: #10b981;
+      --green-dark: #047857;
+      --green-neon: #00ff88;
+      --green-soft: #dcfce7;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #d1fae5;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    /* ================= SUPER GAMING LOADING SCENE ================= */
+    #gaming-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: radial-gradient(circle at center, #ffffff 0%, #e6f9ef 55%, #c6f6d5 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    #gaming-loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.06);
+    }
+
+    /* Cyber Grid Latar */
+    .cyber-grid {
+      position: absolute;
+      inset: -50%;
+      background-image:
+        linear-gradient(to right, rgba(16, 185, 129, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.14) 1px, transparent 1px);
+      background-size: 42px 42px;
+      transform: perspective(500px) rotateX(60deg);
+      animation: gridMove 3s linear infinite;
+    }
+    @keyframes gridMove {
+      0% { transform: perspective(500px) rotateX(60deg) translateY(0); }
+      100% { transform: perspective(500px) rotateX(60deg) translateY(42px); }
+    }
+
+    /* HUD Reactor Ring */
+    .hud-core {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 26px;
+      z-index: 2;
+    }
+    .ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 4px dashed var(--green-primary);
+      animation: spinRight 4s linear infinite;
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
+    }
+    .ring-inner {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 4px solid transparent;
+      border-top-color: var(--green-dark);
+      border-bottom-color: var(--green-neon);
+      animation: spinLeft 1.6s linear infinite;
+    }
+    .core-badge {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #047857);
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 1px;
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.7);
+      animation: pulseCore 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes spinRight { 100% { transform: rotate(360deg); } }
+    @keyframes spinLeft { 100% { transform: rotate(-360deg); } }
+    @keyframes pulseCore {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.06); }
+    }
+
+    .loader-title {
+      position: relative;
+      z-index: 2;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: var(--green-dark);
+      text-shadow: 0 2px 14px rgba(16, 185, 129, 0.35);
+    }
+    .loader-sub {
+      position: relative;
+      z-index: 2;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+      color: var(--green-primary);
+      margin-top: 6px;
+    }
+
+    .progress-wrap {
+      position: relative;
+      z-index: 2;
+      width: min(340px, 82vw);
+      height: 12px;
+      background: #ffffff;
+      border: 2px solid var(--green-primary);
+      border-radius: 99px;
+      margin-top: 22px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #059669, #10b981, #34d399);
+      transition: width 0.2s ease;
+    }
+    .loader-status {
+      position: relative;
+      z-index: 2;
+      margin-top: 10px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ================= NAVBAR & HEADER ================= */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--green-primary), var(--green-dark));
+      color: #fff;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+    .brand h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--green-dark);
+      letter-spacing: 1px;
+    }
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--green-primary);
+      font-weight: 700;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-green {
+      background: var(--green-primary);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+    }
+    .btn-green:hover { background: var(--green-dark); }
+    .btn-outline {
+      background: #fff;
+      color: var(--green-dark);
+      border: 1.5px solid var(--green-primary);
+    }
+    .btn-outline:hover { background: var(--green-soft); }
+
+    /* ================= LAYOUT UTAMA ================= */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    /* PLAYER CARD */
+    .player-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.08);
+      position: sticky;
+      top: 76px;
+      align-self: start;
+    }
+    @media (max-width: 900px) {
+      .player-card { position: static; }
+    }
+    .video-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #061810;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .player-overlay-msg {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 24, 16, 0.88);
+      color: #fff;
+      text-align: center;
+      padding: 20px;
+      gap: 10px;
+    }
+    .player-overlay-msg.show { display: flex; }
+
+    .now-playing {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #ffffff;
+    }
+    .now-playing h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    .now-playing p {
+      font-size: 12px;
+      color: var(--green-dark);
+      font-weight: 600;
+    }
+
+    /* CHANNEL LIST */
+    .list-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.08);
+    }
+    .search-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+      background: var(--bg-main);
+    }
+    .search-box:focus { border-color: var(--green-primary); background: #fff; }
+
+    .category-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--green-primary);
+      color: #fff;
+      border-color: var(--green-primary);
+    }
+
+    .channel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      max-height: 64vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .ch-item {
+      background: var(--bg-main);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+      transition: 0.18s;
+    }
+    .ch-item:hover {
+      border-color: var(--green-primary);
+      transform: translateY(-2px);
+      background: #fff;
+    }
+    .ch-item.active {
+      background: var(--green-soft);
+      border: 2px solid var(--green-primary);
+    }
+    .ch-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: #fff;
+      object-fit: contain;
+      padding: 4px;
+      border: 1px solid var(--border);
+    }
+    .ch-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border: 2px solid var(--green-primary);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+    .modal h3 {
+      font-size: 18px;
+      color: var(--green-dark);
+      margin-bottom: 12px;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--text-main);
+    }
+    .form-group input, .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .report-card {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green-primary);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .report-card.auto { border-left-color: var(--danger); }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--green-dark);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 500;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SUPER GAMING LOADING SCENE -->
+  <div id="gaming-loader">
+    <div class="cyber-grid"></div>
+    <div class="hud-core">
+      <div class="ring-outer"></div>
+      <div class="ring-inner"></div>
+      <div class="core-badge">ITV</div>
+    </div>
+    <div class="loader-title">ILHAM TV</div>
+    <div class="loader-sub">INDONESIA STREAMING ENGINE</div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="loader-bar"></div>
+    </div>
+    <div class="loader-status" id="loader-text">INITIALIZING SYSTEM... 0%</div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">ITV</div>
+      <div>
+        <h1>ILHAM TV</h1>
+        <span>Siaran TV Indonesia • Auto Update</span>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-outline" onclick="openFeedbackModal()">📢 Lapor / Feedback</button>
+      <button class="btn btn-green" onclick="openAdminModal()">🛡️ Admin</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="container">
+    <!-- PLAYER -->
+    <section class="player-card">
+      <div class="video-box">
+        <video id="video-player" controls autoplay playsinline></video>
+        <div class="player-overlay-msg" id="player-error-box">
+          <div style="font-size:28px;">⚠️</div>
+          <strong id="error-title">Saluran Gagal Dimuat</strong>
+          <p style="font-size:12px;color:#cbd5e1;">Laporan error otomatis telah dikirim ke Admin Vercel.</p>
+          <button class="btn btn-green" onclick="retryCurrent()">🔄 Coba Muat Ulang</button>
+        </div>
+      </div>
+      <div class="now-playing">
+        <div>
+          <h2 id="current-ch-name">Memuat Saluran...</h2>
+          <p id="current-ch-group">TV Indonesia</p>
+        </div>
+        <button class="btn btn-outline" onclick="openFeedbackModal(true)">Laporkan Error</button>
+      </div>
+    </section>
+
+    <!-- DAFTAR CHANNEL -->
+    <section class="list-card">
+      <input type="text" id="search-input" class="search-box" placeholder="Cari SCTV, Indosiar, Trans TV, Trans7, TVRI..." oninput="renderChannels()" />
+      <div class="category-pills" id="category-pills"></div>
+      <div class="channel-grid" id="channel-grid"></div>
+    </section>
+  </main>
+
+  <!-- MODAL FEEDBACK USER -->
+  <div class="modal-backdrop" id="feedback-modal">
+    <div class="modal">
+      <h3>📢 Kirim Laporan / Feedback ke Admin</h3>
+      <div class="form-group">
+        <label>Nama Saluran TV</label>
+        <input type="text" id="fb-channel" placeholder="Contoh: Trans7 HD" />
+      </div>
+      <div class="form-group">
+        <label>Pesan / Kendala</label>
+        <textarea id="fb-message" rows="3" placeholder="Tulis kendala atau saran saluran TV..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeModal('feedback-modal')">Batal</button>
+        <button class="btn btn-green" onclick="submitManualFeedback()">Kirim Laporan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ADMIN (PASSWORD DIVERIFIKASI SERVER VERCEL) -->
+  <div class="modal-backdrop" id="admin-modal">
+    <div class="modal">
+      <h3>🛡️ Panel Admin Ilham TV</h3>
+      <div id="admin-login-box">
+        <div class="form-group">
+          <label>Masukkan Password Admin</label>
+          <input type="password" id="admin-pass-input" placeholder="••••••••" onkeydown="if(event.key==='Enter') loginAdmin()" />
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-outline" onclick="closeModal('admin-modal')">Tutup</button>
+          <button class="btn btn-green" onclick="loginAdmin()">Masuk</button>
+        </div>
+      </div>
+
+      <div id="admin-dashboard" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:12px;font-weight:700;color:var(--green-dark);" id="report-count">0 Laporan</span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-outline" onclick="loadAdminReports()">Refresh</button>
+            <button class="btn btn-outline" style="color:#ef4444;border-color:#ef4444;" onclick="clearAdminReports()">Hapus Semua</button>
+          </div>
+        </div>
+        <div id="admin-reports-list"></div>
+        <div style="margin-top:12px;text-align:right;">
+          <button class="btn btn-outline" onclick="closeModal('admin-modal')">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Filter ketat hanya TV Indonesia
+    const INDO_GROUPS = new Set([
+      'Indonesia Channels',
+      'TVRI',
+      'Indonesian Entertainment & Movies',
+      'Local Channels',
+      'Moslem Channel'
+    ]);
+
+    let allChannels = [];
+    let selectedGroup = 'SEMUA';
+    let currentChannel = null;
+    let hlsInstance = null;
+    let reportedUrls = new Set();
+    let sessionAdminPass = '';
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    // Gaming Loader Animation
+    function runGamingLoader(onComplete) {
+      const bar = document.getElementById('loader-bar');
+      const txt = document.getElementById('loader-text');
+      const steps = [
+        [25, 'LOADING INDO CHANNELS... 25%'],
+        [58, 'CONNECTING STREAM ENGINE... 58%'],
+        [86, 'SYNCING VERCEL NODE... 86%'],
+        [100, 'SYSTEM READY! 100%']
+      ];
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx < steps.length) {
+          bar.style.width = steps[idx][0] + '%';
+          txt.textContent = steps[idx][1];
+          idx++;
+        } else {
+          clearInterval(timer);
+          setTimeout(() => {
+            document.getElementById('gaming-loader').classList.add('hidden');
+            if (onComplete) onComplete();
+          }, 300);
+        }
+      }, 360);
+    }
+
+    // Parse M3U otomatis dari /playlist.m3u (tanpa minta input URL M3U lagi)
+    function parseM3U(text) {
+      const lines = text.split(/\r?\n/);
+      const list = [];
+      let pending = null;
+
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) continue;
+        if (line.startsWith('#EXTINF')) {
+          const groupMatch = line.match(/group-title="([^"]*)"/);
+          const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+          const name = line.split(',').pop().trim();
+          const group = groupMatch ? groupMatch[1] : 'Indonesia Channels';
+          pending = {
+            name,
+            group,
+            logo: logoMatch ? logoMatch[1] : ''
+          };
+        } else if (!line.startsWith('#') && pending) {
+          if (INDO_GROUPS.has(pending.group)) {
+            list.push({ ...pending, url: line });
+          }
+          pending = null;
+        }
+      }
+      return list;
+    }
+
+    async function initApp() {
+      try {
+        const res = await fetch('/playlist.m3u?t=' + Date.now());
+        const m3uText = await res.text();
+        allChannels = parseM3U(m3uText);
+        buildCategories();
+        renderChannels();
+        if (allChannels.length > 0) {
+          playChannel(allChannels[0], false);
+        }
+      } catch (err) {
+        showToast('Gagal memuat playlist.m3u');
+      }
+    }
+
+    function buildCategories() {
+      const pills = document.getElementById('category-pills');
+      const groups = ['SEMUA', ...new Set(allChannels.map(c => c.group))];
+      pills.innerHTML = groups.map(g => `
+        <button class="pill ${g === selectedGroup ? 'active' : ''}" onclick="selectGroup('${g.replace(/'/g, "\\'")}')">
+          ${g === 'SEMUA' ? 'Semua TV Indo (' + allChannels.length + ')' : g}
+        </button>
+      `).join('');
+    }
+
+    function selectGroup(g) {
+      selectedGroup = g;
+      buildCategories();
+      renderChannels();
+    }
+
+    function renderChannels() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const grid = document.getElementById('channel-grid');
+      const filtered = allChannels.filter(c => {
+        const matchGroup = selectedGroup === 'SEMUA' || c.group === selectedGroup;
+        const matchQuery = c.name.toLowerCase().includes(q);
+        return matchGroup && matchQuery;
+      });
+
+      grid.innerHTML = filtered.map((c) => {
+        const isActive = currentChannel && currentChannel.url === c.url;
+        const fallbackLogo = 'https://via.placeholder.com/60x60/10b981/ffffff?text=TV';
+        return `
+          <div class="ch-item ${isActive ? 'active' : ''}" onclick='playChannel(${JSON.stringify(c).replace(/'/g, "&#39;")})'>
+            <img class="ch-logo" src="${c.logo || fallbackLogo}" onerror="this.src='${fallbackLogo}'" alt="${c.name}" />
+            <div class="ch-name">${c.name}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Laporan Otomatis ke Vercel ketika TV gagal dibuka
+    async function sendAutoErrorReport(channel, reason) {
+      if (!channel || reportedUrls.has(channel.url)) return;
+      reportedUrls.add(channel.url);
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'auto_error',
+            channelName: channel.name,
+            channelUrl: channel.url,
+            message: reason || 'Stream TV gagal dimuat / offline otomatis'
+          })
+        });
+      } catch (e) {}
+    }
+
+    function playChannel(channel, scrollTop = true) {
+      currentChannel = channel;
+      document.getElementById('current-ch-name').textContent = channel.name;
+      document.getElementById('current-ch-group').textContent = channel.group;
+      document.getElementById('player-error-box').classList.remove('show');
+      renderChannels();
+
+      const video = document.getElementById('video-player');
+      if (hlsInstance) {
+        hlsInstance.destroy();
+        hlsInstance = null;
+      }
+
+      const handleFail = (reason) => {
+        document.getElementById('error-title').textContent = `${channel.name} Tidak Bisa Dibuka`;
+        document.getElementById('player-error-box').classList.add('show');
+        sendAutoErrorReport(channel, reason);
+      };
+
+      if (Hls.isSupported() && channel.url.includes('.m3u8')) {
+        hlsInstance = new Hls({ enableWorker: true });
+        hlsInstance.loadSource(channel.url);
+        hlsInstance.attachMedia(video);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+          video.play().catch(() => {});
+        });
+        hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+          if (data.fatal) {
+            handleFail(`HLS Fatal Error (${data.details})`);
+          }
+        });
+      } else {
+        video.src = channel.url;
+        video.onerror = () => handleFail('Video Stream Error');
+        video.play().catch(() => {});
+      }
+
+      if (scrollTop && window.innerWidth <= 900) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function retryCurrent() {
+      if (currentChannel) {
+        reportedUrls.delete(currentChannel.url);
+        playChannel(currentChannel, false);
+      }
+    }
+
+    // Modal Controls
+    function openFeedbackModal(prefill = false) {
+      document.getElementById('fb-channel').value = prefill && currentChannel ? currentChannel.name : '';
+      document.getElementById('fb-message').value = prefill && currentChannel ? 'Saluran tidak bisa diputar / buffering' : '';
+      document.getElementById('feedback-modal').classList.add('open');
+    }
+
+    function openAdminModal() {
+      document.getElementById('admin-modal').classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    async function submitManualFeedback() {
+      const channelName = document.getElementById('fb-channel').value.trim();
+      const message = document.getElementById('fb-message').value.trim();
+      if (!message) return showToast('Isi pesan laporan terlebih dahulu');
+
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'manual',
+          channelName: channelName || 'Umum',
+          channelUrl: currentChannel ? currentChannel.url : '-',
+          message
+        })
+      });
+
+      if (res.ok) {
+        closeModal('feedback-modal');
+        showToast('Laporan berhasil dikirim ke Vercel!');
+      } else {
+        showToast('Gagal mengirim laporan');
+      }
+    }
+
+    // Admin Login (Cek password langsung ke backend Vercel)
+    async function loginAdmin() {
+      const pass = document.getElementById('admin-pass-input').value;
+      if (!pass) return showToast('Masukkan password admin');
+      sessionAdminPass = pass;
+      await loadAdminReports(true);
+    }
+
+    async function loadAdminReports(isLogin = false) {
+      const res = await fetch('/api/feedback', {
+        headers: { 'x-admin-password': sessionAdminPass }
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Password salah!');
+        return;
+      }
+
+      if (isLogin) {
+        document.getElementById('admin-login-box').style.display = 'none';
+        document.getElementById('admin-dashboard').style.display = 'block';
+      }
+
+      const reports = data.reports || [];
+      document.getElementById('report-count').textContent = `${reports.length} Laporan Masuk`;
+      const container = document.getElementById('admin-reports-list');
+
+      if (reports.length === 0) {
+        container.innerHTML = '<p style="font-size:13px;color:#64748b;text-align:center;padding:20px;">Belum ada laporan error atau feedback.</p>';
+        return;
+      }
+
+      container.innerHTML = reports.map(r => `
+        <div class="report-card ${r.type === 'AUTO ERROR TV' ? 'auto' : ''}">
+          <div style="display:flex;justify-content:space-between;font-weight:800;margin-bottom:4px;">
+            <span>[${r.type}] ${r.channelName}</span>
+            <span style="color:#64748b;font-weight:600;">${r.time}</span>
+          </div>
+          <div>${r.message}</div>
+          <div style="font-size:11px;color:#047857;word-break:break-all;margin-top:4px;">${r.channelUrl}</div>
+        </div>
+      `).join('');
+    }
+
+    async function clearAdminReports() {
+      const res = await fetch('/api/feedback', {
+        method: 'DELETE',
+        headers: { 'x-admin-password': sessionAdminPass }
+      });
+      if (res.ok) {
+        showToast('Semua laporan berhasil dihapus');
+        loadAdminReports();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initApp();
+      runGamingLoader();
+    });
+  </script>
+</body>
+</html>
