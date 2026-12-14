@@ -920,6 +920,7 @@
     function parseM3U(text) {
       const lines = String(text || '').split(new RegExp('\r?\n'));
       const list = [];
+      const nameCounts = new Map();
       let pending = null;
 
       for (const raw of lines) {
@@ -961,8 +962,15 @@
               headers: pending.headers
             });
           }
+          const baseName = pending.name || 'Saluran TV';
+          const nameKey = baseName.toLowerCase();
+          const prevCount = nameCounts.get(nameKey) || 0;
+          nameCounts.set(nameKey, prevCount + 1);
+          const displayName = prevCount === 0 ? baseName : `${baseName} (Alt ${prevCount + 1})`;
+
           list.push({
-            name: pending.name,
+            name: displayName,
+            baseName,
             group: pending.group || 'Semua Saluran',
             logo: pending.logo,
             url: line,
