@@ -659,8 +659,15 @@
             <span id="current-ch-group">TV Indonesia</span>
             <span id="sync-status-label" style="color:#64748b;font-weight:600;">• Refresh 2m (+1m saat sisa 1m)</span>
           </p>
+          <div id="official-link-status" style="font-size:11px;color:#047857;font-weight:700;margin-top:4px;word-break:break-all;">
+            Web Resmi: Belum tersimpan (klik SV untuk simpan link resmi saluran ini)
+          </div>
         </div>
-        <button class="btn btn-outline" type="button" onclick="openFeedbackModal(true)">Laporkan Error</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-green" id="open-official-web-btn" type="button" onclick="openOfficialWeb()">🌐 Buka Web Resmi</button>
+          <button class="btn btn-outline" id="save-official-web-btn" type="button" onclick="openOfficialLinkModal()">💾 SV</button>
+          <button class="btn btn-outline" type="button" onclick="openFeedbackModal(true)">Laporkan Error</button>
+        </div>
       </div>
     </section>
 
@@ -714,6 +721,30 @@
         <div id="admin-reports-list"></div>
         <div style="margin-top:12px;text-align:right;">
           <button class="btn btn-outline" type="button" onclick="closeModal('admin-modal')">Tutup</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="official-link-modal">
+    <div class="modal">
+      <h3>💾 Simpan Link Web Resmi Saluran (SV)</h3>
+      <p style="font-size:12px;color:#64748b;margin-bottom:10px;">
+        Link web resmi tersimpan otomatis di perangkat Anda (dan bisa juga diisi dari atribut <code>url-web</code> di M3U). Klik <strong>Buka Web Resmi</strong> untuk mengunjunginya kapan saja tanpa mengetik ulang.
+      </p>
+      <div class="form-group">
+        <label>Saluran Aktif</label>
+        <input type="text" id="official-ch-label" readonly style="background:#f4faf6;font-weight:700;" />
+      </div>
+      <div class="form-group">
+        <label>URL Web Resmi (https://...)</label>
+        <input type="url" id="official-web-input" placeholder="Contoh: https://www.trans7.co.id/live-streaming" onkeydown="if(event.key==='Enter') saveOfficialWebLink()" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;">
+        <button class="btn btn-outline" type="button" style="color:#ef4444;border-color:#ef4444;" onclick="clearOfficialWebLink()">Hapus SV</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-outline" type="button" onclick="closeModal('official-link-modal')">Batal</button>
+          <button class="btn btn-green" type="button" onclick="saveOfficialWebLink()">Simpan (SV)</button>
         </div>
       </div>
     </div>
@@ -929,12 +960,14 @@
         if (line.startsWith('#EXTINF')) {
           const groupMatch = line.match(/group-title="([^"]*)"/);
           const logoMatch = line.match(/tvg-logo="([^"]*)"/);
+          const webMatch = line.match(/url-web="([^"]*)"/);
           const name = line.split(',').pop().trim();
           const group = groupMatch ? groupMatch[1] : 'Semua Saluran';
           pending = {
             name: name || 'Saluran TV',
             group,
             logo: logoMatch ? logoMatch[1] : '',
+            officialUrl: webMatch ? webMatch[1].trim() : '',
             licenseType: '',
             licenseKey: '',
             headers: {}
@@ -973,6 +1006,7 @@
             baseName,
             group: pending.group || 'Semua Saluran',
             logo: pending.logo,
+            officialUrl: pending.officialUrl || '',
             url: line,
             drm: {
               licenseType: pending.licenseType,
@@ -1075,11 +1109,130 @@
       } catch (e) {}
     }
 
+    const OFFICIAL_LINKS_STORAGE_KEY = 'ilhamtv_official_web_links_v1';
+
+    function getSavedOfficialLinks() {
+      try {
+        const raw = localStorage.getItem(OFFICIAL_LINKS_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function setSavedOfficialLinks(mapObj) {
+      try {
+        localStorage.setItem(OFFICIAL_LINKS_STORAGE_KEY, JSON.stringify(mapObj));
+      } catch (e) {}
+    }
+
+    function getChannelOfficialKey(channel) {
+      if (!channel) return '';
+      return String(channel.baseName || channel.name || channel.url).toLowerCase().trim();
+    }
+
+    function getEffectiveOfficialUrl(channel) {
+      if (!channel) return '';
+      const savedMap = getSavedOfficialLinks();
+      const key = getChannelOfficialKey(channel);
+      if (savedMap[key]) return savedMap[key];
+      if (channel.officialUrl) return channel.officialUrl;
+      return '';
+    }
+
+    function refreshOfficialWebUI(channel = currentChannel) {
+      const statusEl = document.getElementById('official-link-status');
+      const openBtn = document.getElementById('open-official-web-btn');
+      const svBtn = document.getElementById('save-official-web-btn');
+      if (!statusEl || !openBtn || !svBtn) return;
+
+      if (!channel) {
+        statusEl.textContent = 'Web Resmi: Belum ada saluran aktif';
+        openBtn.disabled = true;
+        return;
+      }
+
+      const url = getEffectiveOfficialUrl(channel);
+      const savedMap = getSavedOfficialLinks();
+      const isSaved = Boolean(savedMap[getChannelOfficialKey(channel)]);
+
+      if (url) {
+        statusEl.textContent = `Web Resmi (${isSaved ? 'SV Tersimpan' : 'Playlist'}): ${url}`;
+        openBtn.disabled = false;
+        svBtn.textContent = '💾 SV ✓';
+      } else {
+        statusEl.textContent = 'Web Resmi: Belum tersimpan (klik SV untuk simpan link resmi)';
+        openBtn.disabled = false;
+        svBtn.textContent = '💾 SV';
+      }
+    }
+
+    function openOfficialLinkModal() {
+      if (!currentChannel) {
+        return showToast('Pilih saluran terlebih dahulu');
+      }
+      document.getElementById('official-ch-label').value = currentChannel.name;
+      document.getElementById('official-web-input').value = getEffectiveOfficialUrl(currentChannel);
+      document.getElementById('official-link-modal').classList.add('open');
+      setTimeout(() => {
+        const inp = document.getElementById('official-web-input');
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function saveOfficialWebLink() {
+      if (!currentChannel) return;
+      const inp = document.getElementById('official-web-input');
+      let rawUrl = (inp ? inp.value : '').trim();
+      if (!rawUrl) {
+        return showToast('Masukkan URL web resmi terlebih dahulu');
+      }
+      if (!/^https?:\/\//i.test(rawUrl)) {
+        rawUrl = 'https://' + rawUrl;
+      }
+      try {
+        new URL(rawUrl);
+      } catch (e) {
+        return showToast('Format URL web resmi tidak valid');
+      }
+
+      const savedMap = getSavedOfficialLinks();
+      savedMap[getChannelOfficialKey(currentChannel)] = rawUrl;
+      setSavedOfficialLinks(savedMap);
+      refreshOfficialWebUI(currentChannel);
+      closeModal('official-link-modal');
+      showToast(`Link web resmi ${currentChannel.name} disimpan (SV)`);
+    }
+
+    function clearOfficialWebLink() {
+      if (!currentChannel) return;
+      const savedMap = getSavedOfficialLinks();
+      delete savedMap[getChannelOfficialKey(currentChannel)];
+      setSavedOfficialLinks(savedMap);
+      const inp = document.getElementById('official-web-input');
+      if (inp) inp.value = '';
+      refreshOfficialWebUI(currentChannel);
+      closeModal('official-link-modal');
+      showToast('Link SV saluran dihapus');
+    }
+
+    function openOfficialWeb() {
+      if (!currentChannel) return;
+      const url = getEffectiveOfficialUrl(currentChannel);
+      if (!url) {
+        showToast('Belum ada link web resmi tersimpan — silakan simpan lewat tombol SV');
+        openOfficialLinkModal();
+        return;
+      }
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
     function playChannel(channel, scrollTop = true) {
       currentChannel = channel;
       document.getElementById('current-ch-name').textContent = channel.name;
       document.getElementById('current-ch-group').textContent = channel.group;
       document.getElementById('player-error-box').classList.remove('show');
+      refreshOfficialWebUI(channel);
       renderChannels();
       startRefreshCycle();
 
