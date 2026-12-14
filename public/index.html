@@ -817,7 +817,7 @@
       }, 1000);
     }
 
-    // Refresh stream setiap 2 menit tanpa menjeda (pause) video yang sedang diputar
+    // Refresh stream secara halus tanpa mereset buffer aktif yang sedang diputar
     function performSeamlessStreamRefresh() {
       if (!currentChannel) return;
       const video = document.getElementById('video-player');
@@ -827,9 +827,8 @@
       const prevMuted = video.muted;
       const prevVolume = video.volume;
 
-      if (hlsInstance && typeof hlsInstance.startLoad === 'function') {
+      if (hlsInstance) {
         try {
-          hlsInstance.startLoad(-1);
           if (!wasPaused) {
             video.muted = prevMuted;
             video.volume = prevVolume;
@@ -839,7 +838,6 @@
         } catch (e) {}
       }
 
-      // Fallback untuk stream non-HLS: reload sumber tanpa memanggil video.pause()
       const currentTime = video.currentTime;
       const cacheBustedUrl = currentChannel.url + (currentChannel.url.includes('?') ? '&' : '?') + '_r=' + Date.now();
       video.src = cacheBustedUrl;
@@ -1056,6 +1054,11 @@
 
       const video = document.getElementById('video-player');
       enforceLiveUI(video);
+      video.onwaiting = () => {
+        if (!video.paused && hlsInstance && typeof hlsInstance.startLoad === 'function') {
+          try { hlsInstance.startLoad(); } catch (e) {}
+        }
+      };
 
       if (hlsInstance) {
         hlsInstance.destroy();
@@ -1069,15 +1072,15 @@
       };
 
       if (window.Hls && Hls.isSupported() && channel.url.includes('.m3u8')) {
-        // Konfigurasi buffer panjang agar video tidak cepat habis & tetap menjaga kualitas tinggi
         hlsInstance = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
-          backBufferLength: 60,
-          maxBufferLength: 90,
-          maxMaxBufferLength: 120,
-          maxBufferSize: 60 * 1000 * 1000,
-          maxBufferHole: 1.0,
+          backBufferLength: 45,
+          maxBufferLength: 45,
+          maxMaxBufferLength: 90,
+          maxBufferSize: 40 * 1000 * 1000,
+          maxBufferHole: 1.5,
+          abrEwmaDefaultEstimate: 1200000,
           manifestLoadingMaxRetry: 6,
           levelLoadingMaxRetry: 6,
           fragLoadingMaxRetry: 6
@@ -1085,9 +1088,8 @@
         hlsInstance.loadSource(channel.url);
         hlsInstance.attachMedia(video);
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-          if (hlsInstance.levels && hlsInstance.levels.length > 0) {
-            hlsInstance.currentLevel = hlsInstance.levels.length - 1;
-          }
+          // -1 = Auto ABR agar menyesuaikan kecepatan internet dan tidak macet
+          hlsInstance.currentLevel = -1;
           video.play().catch(() => {});
         });
         hlsInstance.on(Hls.Events.ERROR, (event, data) => {
