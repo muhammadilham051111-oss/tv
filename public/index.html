@@ -351,6 +351,22 @@
       50% { opacity: 0.25; }
     }
 
+    .stream-sync-pill {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 12;
+      background: rgba(6, 24, 16, 0.82);
+      color: #a7f3d0;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 99px;
+      pointer-events: none;
+    }
+
     .fs-btn {
       position: absolute;
       bottom: 46px;
@@ -405,6 +421,7 @@
       align-items: center;
       gap: 6px;
       margin-top: 2px;
+      flex-wrap: wrap;
     }
     .status-live-pill {
       background: var(--green-soft);
@@ -623,6 +640,7 @@
     <section class="player-card" id="player-section">
       <div class="video-box" id="video-container">
         <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+        <div class="stream-sync-pill" id="stream-sync-pill">SYNC 2:00</div>
         <video id="video-player" controls autoplay playsinline webkit-playsinline></video>
         <button class="fs-btn" type="button" onclick="toggleFullscreen()">⛶ Layar Penuh</button>
         <div class="player-overlay-msg" id="player-error-box">
@@ -638,6 +656,7 @@
           <p>
             <span class="status-live-pill">● LIVE</span>
             <span id="current-ch-group">TV Indonesia</span>
+            <span id="sync-status-label" style="color:#64748b;font-weight:600;">• Refresh 2m (+1m saat sisa 1m)</span>
           </p>
         </div>
         <button class="btn btn-outline" type="button" onclick="openFeedbackModal(true)">Laporkan Error</button>
@@ -710,6 +729,9 @@
       'Moslem Channel'
     ]);
 
+    const INITIAL_REFRESH_SECONDS = 120; // 2 menit
+    const EXTEND_SECONDS = 60;          // tambah 1 menit saat sisa 1 menit
+
     let allChannels = [];
     let selectedGroup = 'SEMUA';
     let currentChannel = null;
@@ -718,11 +740,116 @@
     let sessionAdminPass = '';
     let loaderHidden = false;
 
+    // Timer refresh saluran 2 menit + perpanjangan +1 menit saat sisa 1 menit
+    let remainingRefreshSec = INITIAL_REFRESH_SECONDS;
+    let extendedOnceForCycle = false;
+    let refreshCountdownTimer = null;
+
     function showToast(msg) {
       const t = document.getElementById('toast');
       t.textContent = msg;
       t.style.display = 'block';
       setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    function formatMMSS(sec) {
+      const safe = Math.max(0, Math.floor(sec));
+      const m = Math.floor(safe / 60);
+      const s = safe % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateSyncBadge(extraNote = '') {
+      const pill = document.getElementById('stream-sync-pill');
+      const label = document.getElementById('sync-status-label');
+      if (pill) {
+        pill.textContent = `SYNC ${formatMMSS(remainingRefreshSec)}`;
+      }
+      if (label) {
+        label.textContent = extraNote
+          ? `• ${extraNote}`
+          : `• Refresh ${formatMMSS(remainingRefreshSec)} (+1m saat sisa 1m)`;
+      }
+    }
+
+    function stopRefreshCycle() {
+      if (refreshCountdownTimer) {
+        clearInterval(refreshCountdownTimer);
+        refreshCountdownTimer = null;
+      }
+    }
+
+    function startRefreshCycle() {
+      stopRefreshCycle();
+      remainingRefreshSec = INITIAL_REFRESH_SECONDS;
+      extendedOnceForCycle = false;
+      updateSyncBadge();
+
+      refreshCountdownTimer = setInterval(() => {
+        if (!currentChannel) return;
+
+        remainingRefreshSec -= 1;
+
+        // Saat sisa 1 menit (60 detik), tambah 1 menit (+60 detik) dan cegah video terhenti/pause
+        if (remainingRefreshSec === 60 && !extendedOnceForCycle) {
+          extendedOnceForCycle = true;
+          remainingRefreshSec += EXTEND_SECONDS;
+          const video = document.getElementById('video-player');
+          if (video && video.paused) {
+            video.play().catch(() => {});
+          }
+          if (hlsInstance && typeof hlsInstance.startLoad === 'function') {
+            try { hlsInstance.startLoad(); } catch (e) {}
+          }
+          showToast('Sisa 1 menit: refresh ditambah +1 menit & video dijaga tetap jalan');
+          updateSyncBadge('Diperpanjang +1m (sisa 1m)');
+          return;
+        }
+
+        if (remainingRefreshSec <= 0) {
+          // Lakukan refresh stream secara halus tanpa menghentikan/pause video aktif
+          performSeamlessStreamRefresh();
+          remainingRefreshSec = INITIAL_REFRESH_SECONDS;
+          extendedOnceForCycle = false;
+        }
+
+        updateSyncBadge();
+      }, 1000);
+    }
+
+    // Refresh stream setiap 2 menit tanpa menjeda (pause) video yang sedang diputar
+    function performSeamlessStreamRefresh() {
+      if (!currentChannel) return;
+      const video = document.getElementById('video-player');
+      if (!video) return;
+
+      const wasPaused = video.paused;
+      const prevMuted = video.muted;
+      const prevVolume = video.volume;
+
+      if (hlsInstance && typeof hlsInstance.startLoad === 'function') {
+        try {
+          hlsInstance.startLoad(-1);
+          if (!wasPaused) {
+            video.muted = prevMuted;
+            video.volume = prevVolume;
+            video.play().catch(() => {});
+          }
+          return;
+        } catch (e) {}
+      }
+
+      // Fallback untuk stream non-HLS: reload sumber tanpa memanggil video.pause()
+      const currentTime = video.currentTime;
+      const cacheBustedUrl = currentChannel.url + (currentChannel.url.includes('?') ? '&' : '?') + '_r=' + Date.now();
+      video.src = cacheBustedUrl;
+      video.muted = prevMuted;
+      video.volume = prevVolume;
+      if (!wasPaused) {
+        video.play().catch(() => {});
+      } else if (currentTime > 0) {
+        try { video.currentTime = currentTime; } catch (e) {}
+      }
     }
 
     function hideLoaderNow() {
@@ -761,7 +888,6 @@
         }
       }, 250);
 
-      // Pengaman agar tidak pernah nyangkut di 0% lebih dari 3 detik
       setTimeout(hideLoaderNow, 3000);
     }
 
@@ -799,7 +925,7 @@
     }
 
     function parseM3U(text) {
-      const lines = String(text || '').split(new RegExp('\\r?\\n'));
+      const lines = String(text || '').split(new RegExp('\r?\n'));
       const list = [];
       let pending = null;
 
@@ -926,6 +1052,7 @@
       document.getElementById('current-ch-group').textContent = channel.group;
       document.getElementById('player-error-box').classList.remove('show');
       renderChannels();
+      startRefreshCycle();
 
       const video = document.getElementById('video-player');
       enforceLiveUI(video);
@@ -942,15 +1069,18 @@
       };
 
       if (window.Hls && Hls.isSupported() && channel.url.includes('.m3u8')) {
+        // Konfigurasi buffer panjang agar video tidak cepat habis & tetap menjaga kualitas tinggi
         hlsInstance = new Hls({
           enableWorker: true,
           lowLatencyMode: false,
-          backBufferLength: 30,
-          maxBufferLength: 30,
-          maxMaxBufferLength: 60,
-          manifestLoadingMaxRetry: 4,
-          levelLoadingMaxRetry: 4,
-          fragLoadingMaxRetry: 4
+          backBufferLength: 60,
+          maxBufferLength: 90,
+          maxMaxBufferLength: 120,
+          maxBufferSize: 60 * 1000 * 1000,
+          maxBufferHole: 1.0,
+          manifestLoadingMaxRetry: 6,
+          levelLoadingMaxRetry: 6,
+          fragLoadingMaxRetry: 6
         });
         hlsInstance.loadSource(channel.url);
         hlsInstance.attachMedia(video);
@@ -968,7 +1098,7 @@
                 if (video.readyState === 0) {
                   handleFail(`HLS Network Error (${data.details})`);
                 }
-              }, 4500);
+              }, 5000);
             } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
               hlsInstance.recoverMediaError();
             } else {
